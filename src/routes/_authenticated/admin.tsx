@@ -7,11 +7,15 @@ import {
   type ErrorComponentProps,
 } from "@tanstack/react-router";
 
+import { useState } from "react";
+
 import { BrandHeader } from "@/components/BrandHeader";
 import { supabase } from "@/integrations/supabase/client";
 import { STATUS_LABEL, accountsQuery, type AccountStatus, type MerchantAccount } from "@/lib/account";
 
 const TITLE = "إدارة حسابات التاجرات وطلبات الاعتماد";
+// Accounts drawn at a time; the list itself has no upper limit.
+const PAGE_SIZE = 50;
 
 export const Route = createFileRoute("/_authenticated/admin")({
   beforeLoad: ({ context }) => {
@@ -92,8 +96,14 @@ function AdminPage() {
     onSettled: () => queryClient.invalidateQueries({ queryKey: accountsQuery.queryKey }),
   });
 
+  const [search, setSearch] = useState("");
+  const [shown, setShown] = useState(PAGE_SIZE);
+
   const merchants = sortAccounts(data.filter((a) => a.id !== account.userId));
   const waiting = merchants.filter((a) => a.status === "pending").length;
+  const term = search.trim().toLowerCase();
+  const matching = term ? merchants.filter((a) => a.email.toLowerCase().includes(term)) : merchants;
+  const visible = matching.slice(0, shown);
 
   return (
     <div className="account-page wide">
@@ -118,13 +128,34 @@ function AdminPage() {
           </div>
         ) : null}
 
+        {merchants.length > 0 ? (
+          <div className="field" style={{ marginTop: 14 }}>
+            <label htmlFor="accountSearch">بحث بالإيميل</label>
+            <input
+              id="accountSearch"
+              type="search"
+              dir="ltr"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setShown(PAGE_SIZE);
+              }}
+              placeholder="name@example.com"
+            />
+          </div>
+        ) : null}
+
         {merchants.length === 0 ? (
           <div className="side-empty" style={{ marginTop: 14 }}>
             لا توجد حسابات تاجرات مسجلة بعد.
           </div>
+        ) : matching.length === 0 ? (
+          <div className="side-empty" style={{ marginTop: 14 }}>
+            لا يوجد حساب بهذا الإيميل.
+          </div>
         ) : (
           <div className="accounts-list">
-            {merchants.map((m) => (
+            {visible.map((m) => (
               <div className="account-item" key={m.id} data-testid="account-item">
                 <div className="account-item-email" dir="ltr">
                   {m.email}
@@ -163,6 +194,11 @@ function AdminPage() {
                 </div>
               </div>
             ))}
+            {matching.length > visible.length ? (
+              <button type="button" className="btn" onClick={() => setShown((n) => n + PAGE_SIZE)}>
+                عرض المزيد ({matching.length - visible.length})
+              </button>
+            ) : null}
           </div>
         )}
       </div>

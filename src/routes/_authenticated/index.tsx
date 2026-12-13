@@ -3,7 +3,7 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { memo, useEffect, useState } from "react";
 
 import { useSignOut } from "@/hooks/use-sign-out";
-import { accountsQuery } from "@/lib/account";
+import { pendingCountQuery } from "@/lib/account";
 import { createCloudSync, type CloudSync, type SheinState } from "@/lib/cloud-sync";
 
 import markup from "../../lib/shein-markup.html?raw";
@@ -76,12 +76,12 @@ const AppMarkup = memo(function AppMarkup() {
 function AccountBar() {
   const { account } = Route.useRouteContext();
   const signOut = useSignOut();
-  const accounts = useQuery({
-    ...accountsQuery,
+  const pending = useQuery({
+    ...pendingCountQuery,
     enabled: account.isAdmin,
     refetchInterval: 20000,
   });
-  const waiting = (accounts.data ?? []).filter((a) => a.status === "pending").length;
+  const waiting = pending.data ?? 0;
 
   return (
     <div className="account-bar">

@@ -20,6 +20,8 @@ export interface MerchantAccount {
   createdAt: string;
 }
 
+const ACCOUNTS_PAGE = 1000;
+
 function toStatus(value: string | null | undefined): AccountStatus {
   return value === "approved" || value === "suspended" ? value : "pending";
 }
@@ -49,22 +51,45 @@ export async function fetchAccount(): Promise<Account | null> {
   };
 }
 
-/** Every registered account. Only the admin gets more than her own row back. */
+/** Every registered account, however many there are. Only the admin gets more than her own row back. */
 export const accountsQuery = queryOptions({
   queryKey: ["accounts"],
   queryFn: async (): Promise<MerchantAccount[]> => {
-    const { data, error } = await supabase
+    const accounts: MerchantAccount[] = [];
+    // The database hands back at most 1000 rows per request, so read page after page until done.
+    for (let from = 0; ; from += ACCOUNTS_PAGE) {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("id, email, status, approval_requested_at, created_at")
+        .order("created_at", { ascending: false })
+        .order("id")
+        .range(from, from + ACCOUNTS_PAGE - 1);
+      if (error) throw error;
+      for (const row of data) {
+        accounts.push({
+          id: row.id,
+          email: row.email,
+          status: toStatus(row.status),
+          approvalRequestedAt: row.approval_requested_at,
+          createdAt: row.created_at,
+        });
+      }
+      if (data.length < ACCOUNTS_PAGE) break;
+    }
+    return accounts;
+  },
+});
+
+/** How many accounts are waiting for approval, without downloading the whole list. */
+export const pendingCountQuery = queryOptions({
+  queryKey: ["accounts", "pending-count"],
+  queryFn: async (): Promise<number> => {
+    const { count, error } = await supabase
       .from("profiles")
-      .select("id, email, status, approval_requested_at, created_at")
-      .order("created_at", { ascending: false });
+      .select("id", { count: "exact", head: true })
+      .eq("status", "pending");
     if (error) throw error;
-    return data.map((row) => ({
-      id: row.id,
-      email: row.email,
-      status: toStatus(row.status),
-      approvalRequestedAt: row.approval_requested_at,
-      createdAt: row.created_at,
-    }));
+    return count ?? 0;
   },
 });
 
