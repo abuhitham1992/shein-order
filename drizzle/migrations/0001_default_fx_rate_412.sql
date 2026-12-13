@@ -1,0 +1,1 @@
+alter table public.user_settings alter column fx_rate set default 412;

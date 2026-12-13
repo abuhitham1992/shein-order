@@ -179,7 +179,7 @@ export function createCloudSync(userId: string, onError: (message: string) => vo
     await signPaths(paths);
     const s = settingsRes.data;
     const settings = {
-      fxRate: s ? Number(s.fx_rate) : 140,
+      fxRate: s ? Number(s.fx_rate) : 412,
       displayCurrency: s?.display_currency ?? "SAR",
       notificationsEnabled: s?.notifications_enabled ?? false,
       activityLogs: Array.isArray(s?.activity_logs) ? (s.activity_logs as unknown[]) : [],
@@ -252,7 +252,7 @@ export function createCloudSync(userId: string, onError: (message: string) => vo
     }
 
     const settingsJson = stableStringify({
-      fxRate: Number(state.fxRate) > 0 ? Number(state.fxRate) : 140,
+      fxRate: Number(state.fxRate) > 0 ? Number(state.fxRate) : 412,
       displayCurrency: state.displayCurrency === "YER" ? "YER" : "SAR",
       notificationsEnabled: Boolean(state.notificationsEnabled),
       activityLogs: Array.isArray(state.activityLogs) ? state.activityLogs : [],

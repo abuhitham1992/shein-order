@@ -3,7 +3,7 @@
   const THEME_KEY = 'shein_theme_lyan_v1';
 
   let state = {
-    fxRate: 140,
+    fxRate: 412,
     displayCurrency: 'SAR',
     notificationsEnabled: false,
     orders: [],
@@ -34,7 +34,7 @@
 
   function applyLoadedState(parsed) {
     parsed = parsed || {};
-    state.fxRate = Number(parsed.fxRate) > 0 ? Number(parsed.fxRate) : 140;
+    state.fxRate = Number(parsed.fxRate) > 0 ? Number(parsed.fxRate) : 412;
     state.displayCurrency = parsed.displayCurrency === 'YER' ? 'YER' : 'SAR';
     state.notificationsEnabled = Boolean(parsed.notificationsEnabled);
     state.orders = Array.isArray(parsed.orders) ? parsed.orders : [];
@@ -115,7 +115,7 @@
 
   function convertAmount(amount, fromCurr, toCurr) {
     const num = parseFloat(amount) || 0;
-    const rate = state.fxRate > 0 ? state.fxRate : 140;
+    const rate = state.fxRate > 0 ? state.fxRate : 412;
     if (fromCurr === toCurr) return num;
     if (fromCurr === 'SAR' && toCurr === 'YER') return num * rate;
     if (fromCurr === 'YER' && toCurr === 'SAR') return num / rate;

@@ -56,7 +56,7 @@ function readLegacyState(): SheinState | null {
     const shipments = Array.isArray(parsed.shipments) ? parsed.shipments : [];
     if (!orders.length && !shipments.length) return null;
     return {
-      fxRate: Number(parsed.fxRate) > 0 ? Number(parsed.fxRate) : 140,
+      fxRate: Number(parsed.fxRate) > 0 ? Number(parsed.fxRate) : 412,
       displayCurrency: parsed.displayCurrency === "YER" ? "YER" : "SAR",
       notificationsEnabled: Boolean(parsed.notificationsEnabled),
       orders,

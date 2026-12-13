@@ -8,6 +8,13 @@
       "when": 1797173508092,
       "tag": "0000_merchant_accounts_and_data",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797174676091,
+      "tag": "0001_default_fx_rate_412",
+      "breakpoints": true
     }
   ]
 }
