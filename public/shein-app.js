@@ -32,30 +32,28 @@
     showToast(next === 'dark' ? 'تم تفعيل الوضع الليلي' : 'تم تفعيل الوضع المشرق');
   }
 
-  function loadState() {
-    const savedTheme = localStorage.getItem(THEME_KEY) || 'light';
-    applyTheme(savedTheme);
-
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        state.fxRate = Number(parsed.fxRate) > 0 ? Number(parsed.fxRate) : 140;
-        state.displayCurrency = parsed.displayCurrency === 'YER' ? 'YER' : 'SAR';
-        state.notificationsEnabled = Boolean(parsed.notificationsEnabled);
-        state.orders = Array.isArray(parsed.orders) ? parsed.orders : [];
-        state.shipments = Array.isArray(parsed.shipments) ? parsed.shipments : [];
-        state.activityLogs = Array.isArray(parsed.activityLogs) ? parsed.activityLogs : [];
-      }
-    } catch (e) {
-      console.error(e);
-    }
+  function applyLoadedState(parsed) {
+    parsed = parsed || {};
+    state.fxRate = Number(parsed.fxRate) > 0 ? Number(parsed.fxRate) : 140;
+    state.displayCurrency = parsed.displayCurrency === 'YER' ? 'YER' : 'SAR';
+    state.notificationsEnabled = Boolean(parsed.notificationsEnabled);
+    state.orders = Array.isArray(parsed.orders) ? parsed.orders : [];
+    state.shipments = Array.isArray(parsed.shipments) ? parsed.shipments : [];
+    state.activityLogs = Array.isArray(parsed.activityLogs) ? parsed.activityLogs : [];
     document.getElementById('fxRateInput').value = state.fxRate;
     updateCurrencyButtons();
   }
 
+  // البيانات تأتي من حساب التاجرة (وليس من الجهاز)، والوضع الليلي فقط يُحفظ على الجهاز
+  function loadState(initial) {
+    const savedTheme = localStorage.getItem(THEME_KEY) || 'light';
+    applyTheme(savedTheme);
+    applyLoadedState(initial);
+  }
+
+  // يحفظ التغييرات في حساب التاجرة لتظهر على كل أجهزتها
   function saveState() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    if (window.sheinCloud) window.sheinCloud.save(state);
   }
 
   function showToast(msg) {
@@ -1063,15 +1061,26 @@
     });
   }
 
-  function exportBackup() {
+  async function exportBackup() {
+    let source = state;
+    if (window.sheinCloud) {
+      showToast('جاري تجهيز النسخة الاحتياطية...');
+      try {
+        source = await window.sheinCloud.inlineImages(state);
+      } catch (e) {
+        console.error(e);
+        showToast('تعذر تجهيز الصور للنسخة الاحتياطية، حاولي مرة أخرى');
+        return;
+      }
+    }
     const payload = {
       exportedAt: new Date().toISOString(),
       designer: 'ENG. Mohammed Alhakeemi 777007874',
-      fxRate: state.fxRate,
-      displayCurrency: state.displayCurrency,
-      orders: state.orders,
-      shipments: state.shipments,
-      activityLogs: state.activityLogs
+      fxRate: source.fxRate,
+      displayCurrency: source.displayCurrency,
+      orders: source.orders,
+      shipments: source.shipments,
+      activityLogs: source.activityLogs
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -1113,10 +1122,15 @@
   }
 
 
-  function initSheinApp() {
+  // يُستدعى من الصفحة بعد تحميل بيانات الحساب
+  function initSheinApp(initial) {
     document.getElementById('fxRateInput').addEventListener('input', onFxRateInput);
-    loadState();
+    loadState(initial);
     renderAll();
   }
 
-  initSheinApp();
+  // يُستدعى عند وصول تغييرات من جهاز آخر لنفس الحساب
+  function sheinApplyRemote(remote) {
+    applyLoadedState(remote);
+    renderAll();
+  }

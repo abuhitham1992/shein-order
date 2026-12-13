@@ -1,0 +1,13 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1797173508092,
+      "tag": "0000_merchant_accounts_and_data",
+      "breakpoints": true
+    }
+  ]
+}

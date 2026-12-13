@@ -32,4 +32,13 @@ use the editor.
 ## App structure
 - The app is a faithful port of the user's original single-file HTML app: markup in `src/lib/shein-markup.html`, styles in `src/shein.css`, logic in `public/shein-app.js` (plain script, global functions called by inline `onclick`). Why: the user asked for an exact copy; edit these files in place instead of rewriting into React components.
 - `src/styles.css` imports Tailwind without preflight. Why: the original stylesheet relies on browser default styles.
-- `src/routes/index.tsx` starts the script via `window.initSheinApp()` after mount. Why: the script reads elements by id and must run after the markup exists.
+- `src/routes/_authenticated/index.tsx` (the app, at `/`) loads the account's data, then starts the script with `window.initSheinApp(state)`. Why: the script reads elements by id and must run after the markup and the data exist. There is no `src/routes/index.tsx`: the app has no public page.
+
+## Accounts and data
+- Sign-in is Lovable Cloud email + password; `/auth` and `/reset-password` are the only public routes. Everything else lives under `src/routes/_authenticated/` (client-only gate in `route.tsx`, which also shows the waiting-for-approval screen instead of the page).
+- Account approval lives in `public.profiles.status` (pending / approved / suspended), keyed by user, never by device. It changes only through the `set_account_status` and `request_account_approval` database functions; the table has no write policy. Why: a merchant must not be able to approve herself.
+- The admin is whoever has `admin` in `public.user_roles`, granted by the signup trigger to the master email. Check it with `has_role`; never compare emails in app code. Why: the client is not trusted.
+- Never turn on automatic email confirmation. Why: the master role is granted by email at signup, so an unconfirmed address must not get a session.
+- Merchant data is one row per order / shipment (`data` jsonb, the script's own object) plus one `user_settings` row; every policy requires `user_id = auth.uid()` and `is_approved()`. Images go to the private `merchant-images` bucket under `<user id>/`, and rows store them as `sb:<path>`.
+- `src/lib/cloud-sync.ts` is the only code that reads or writes merchant data. The script calls `window.sheinCloud.save(state)` from `saveState()`; only changed rows are written, and other devices pick changes up by polling. Why: two phones on one account must not overwrite each other's new orders.
+- Only the light/dark choice stays in the browser's storage. Why: merchants share devices, and data kept on the device would leak between accounts.

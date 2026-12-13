@@ -1,0 +1,22 @@
+import { Outlet, createFileRoute, redirect } from "@tanstack/react-router";
+
+import { PendingScreen } from "@/components/PendingScreen";
+import { fetchAccount } from "@/lib/account";
+
+// Client-only: the session lives in the browser. Everything under this layout needs a signed-in,
+// approved account; the database enforces the same rule on every row and image.
+export const Route = createFileRoute("/_authenticated")({
+  ssr: false,
+  beforeLoad: async () => {
+    const account = await fetchAccount();
+    if (!account) throw redirect({ to: "/auth" });
+    return { account };
+  },
+  component: AccountGate,
+});
+
+function AccountGate() {
+  const { account } = Route.useRouteContext();
+  if (account.status !== "approved") return <PendingScreen account={account} />;
+  return <Outlet />;
+}

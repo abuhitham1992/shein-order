@@ -1,0 +1,171 @@
+import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import {
+  Link,
+  createFileRoute,
+  redirect,
+  useRouter,
+  type ErrorComponentProps,
+} from "@tanstack/react-router";
+
+import { BrandHeader } from "@/components/BrandHeader";
+import { supabase } from "@/integrations/supabase/client";
+import { STATUS_LABEL, accountsQuery, type AccountStatus, type MerchantAccount } from "@/lib/account";
+
+const TITLE = "إدارة حسابات التاجرات وطلبات الاعتماد";
+
+export const Route = createFileRoute("/_authenticated/admin")({
+  beforeLoad: ({ context }) => {
+    if (!context.account.isAdmin) throw redirect({ to: "/" });
+  },
+  loader: ({ context }) => context.queryClient.ensureQueryData(accountsQuery),
+  head: () => ({
+    meta: [
+      { title: `${TITLE} — مدير طلبات شي إن` },
+      { name: "description", content: "اعتماد أو إيقاف حسابات التاجرات" },
+      { name: "robots", content: "noindex" },
+      { property: "og:title", content: TITLE },
+      { property: "og:description", content: "اعتماد أو إيقاف حسابات التاجرات" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  component: AdminPage,
+  errorComponent: AdminError,
+  notFoundComponent: () => <div className="account-loading">الصفحة غير موجودة</div>,
+});
+
+function AdminError({ error, reset }: ErrorComponentProps) {
+  const router = useRouter();
+  console.error(error);
+  return (
+    <div className="account-loading">
+      <p>تعذر تحميل قائمة الحسابات.</p>
+      <button
+        type="button"
+        className="btn btn-primary"
+        onClick={() => {
+          void router.invalidate();
+          reset();
+        }}
+      >
+        إعادة المحاولة
+      </button>
+    </div>
+  );
+}
+
+const BADGE: Record<AccountStatus, string> = {
+  pending: "badge b-partial",
+  approved: "badge b-paid",
+  suspended: "badge b-unpaid",
+};
+
+function formatDate(value: string | null) {
+  if (!value) return "";
+  return new Date(value).toLocaleString("ar-EG", { dateStyle: "medium", timeStyle: "short" });
+}
+
+// Waiting accounts first, those that pressed "request approval" most recently on top.
+function sortAccounts(list: MerchantAccount[]) {
+  const rank: Record<AccountStatus, number> = { pending: 0, suspended: 1, approved: 2 };
+  return [...list].sort(
+    (a, b) =>
+      rank[a.status] - rank[b.status] ||
+      (b.approvalRequestedAt ?? "").localeCompare(a.approvalRequestedAt ?? "") ||
+      b.createdAt.localeCompare(a.createdAt),
+  );
+}
+
+function AdminPage() {
+  const { account } = Route.useRouteContext();
+  const queryClient = useQueryClient();
+  const { data } = useSuspenseQuery({ ...accountsQuery, refetchInterval: 20000 });
+
+  const setStatus = useMutation({
+    mutationFn: async (input: { id: string; status: AccountStatus }) => {
+      const { error } = await supabase.rpc("set_account_status", {
+        _user_id: input.id,
+        _status: input.status,
+      });
+      if (error) throw error;
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: accountsQuery.queryKey }),
+  });
+
+  const merchants = sortAccounts(data.filter((a) => a.id !== account.userId));
+  const waiting = merchants.filter((a) => a.status === "pending").length;
+
+  return (
+    <div className="account-page wide">
+      <div className="account-card">
+        <BrandHeader />
+        <h2 className="account-title">{TITLE}</h2>
+        <p className="account-text">
+          كل إيميل سجّل في التطبيق يظهر هنا مع حالته. الاعتماد مرتبط بالإيميل وليس بالجهاز: بعد
+          اعتماد الحساب مرة واحدة تدخل صاحبته من أي جوال.
+        </p>
+        <div className="account-row-actions">
+          <Link to="/" className="btn btn-sm">
+            العودة إلى الطلبات
+          </Link>
+          <span className="badge b-partial">بانتظار الاعتماد: {waiting}</span>
+          <span className="badge b-neutral">كل الحسابات: {merchants.length}</span>
+        </div>
+
+        {setStatus.isError ? (
+          <div className="account-note error" style={{ marginTop: 12 }}>
+            تعذر تغيير حالة الحساب، حاول مرة أخرى.
+          </div>
+        ) : null}
+
+        {merchants.length === 0 ? (
+          <div className="side-empty" style={{ marginTop: 14 }}>
+            لا توجد حسابات تاجرات مسجلة بعد.
+          </div>
+        ) : (
+          <div className="accounts-list">
+            {merchants.map((m) => (
+              <div className="account-item" key={m.id} data-testid="account-item">
+                <div className="account-item-email" dir="ltr">
+                  {m.email}
+                </div>
+                <div className="account-row-actions">
+                  <span className={BADGE[m.status]}>{STATUS_LABEL[m.status]}</span>
+                  {m.status !== "approved" && m.approvalRequestedAt ? (
+                    <span className="badge b-sky">🔔 طلبت الاعتماد</span>
+                  ) : null}
+                </div>
+                <div className="account-item-meta">
+                  تاريخ التسجيل: {formatDate(m.createdAt)}
+                  {m.approvalRequestedAt ? ` — آخر طلب اعتماد: ${formatDate(m.approvalRequestedAt)}` : ""}
+                </div>
+                <div className="account-row-actions">
+                  {m.status !== "approved" ? (
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-emerald"
+                      disabled={setStatus.isPending}
+                      onClick={() => setStatus.mutate({ id: m.id, status: "approved" })}
+                    >
+                      اعتماد الحساب
+                    </button>
+                  ) : null}
+                  {m.status !== "suspended" ? (
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-rose"
+                      disabled={setStatus.isPending}
+                      onClick={() => setStatus.mutate({ id: m.id, status: "suspended" })}
+                    >
+                      رفض / إيقاف
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
