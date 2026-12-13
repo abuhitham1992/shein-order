@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { BrandHeader } from "@/components/BrandHeader";
 import { useSignOut } from "@/hooks/use-sign-out";
 import { supabase } from "@/integrations/supabase/client";
-import { MASTER_EMAIL, type Account } from "@/lib/account";
+import type { Account } from "@/lib/account";
 
 /** What a signed-in merchant sees until the master approves her email. No app data loads here. */
 export function PendingScreen({ account }: { account: Account }) {
@@ -49,9 +49,7 @@ export function PendingScreen({ account }: { account: Account }) {
           {suspended ? "تم إيقاف حسابك" : "حسابك بانتظار اعتماد المسؤول"}
         </h2>
         <div className="account-note wait">
-          {suspended
-            ? `تم إيقاف هذا الحساب من قبل المسؤول (${MASTER_EMAIL}).`
-            : `حسابك بانتظار اعتماد المسؤول (${MASTER_EMAIL}).`}
+          {suspended ? "تم إيقاف هذا الحساب من قبل المسؤول." : "حسابك بانتظار اعتماد المسؤول."}
         </div>
         <p className="account-text">
           الحساب: <strong dir="ltr">{account.email}</strong>

@@ -2,9 +2,6 @@ import { queryOptions } from "@tanstack/react-query";
 
 import { supabase } from "@/integrations/supabase/client";
 
-/** Shown to merchants as the person who approves accounts. The database decides who the admin is. */
-export const MASTER_EMAIL = "abu.hitham.1992@gmail.com";
-
 export type AccountStatus = "pending" | "approved" | "suspended";
 
 export interface Account {
