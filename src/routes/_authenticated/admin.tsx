@@ -7,10 +7,12 @@ import {
   type ErrorComponentProps,
 } from "@tanstack/react-router";
 
+import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 
 import { BrandHeader } from "@/components/BrandHeader";
 import { supabase } from "@/integrations/supabase/client";
+import { deleteAccount } from "@/lib/account.functions";
 import { STATUS_LABEL, accountsQuery, type AccountStatus, type MerchantAccount } from "@/lib/account";
 
 const TITLE = "إدارة حسابات التاجرات وطلبات الاعتماد";
@@ -96,6 +98,20 @@ function AdminPage() {
     onSettled: () => queryClient.invalidateQueries({ queryKey: accountsQuery.queryKey }),
   });
 
+  const removeAccountFn = useServerFn(deleteAccount);
+  const removeAccount = useMutation({
+    mutationFn: (id: string) => removeAccountFn({ data: { id } }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: accountsQuery.queryKey }),
+  });
+  const busy = setStatus.isPending || removeAccount.isPending;
+
+  const confirmDelete = (m: MerchantAccount) => {
+    const ok = window.confirm(
+      `هل تريد حذف الحساب ${m.email} نهائياً؟\n\nسيُحذف الإيميل وكل طلباته وشحناته وصوره، ولا يمكن التراجع. بعدها تستطيع صاحبته التسجيل من جديد بنفس الإيميل.`,
+    );
+    if (ok) removeAccount.mutate(m.id);
+  };
+
   const [search, setSearch] = useState("");
   const [shown, setShown] = useState(PAGE_SIZE);
 
@@ -125,6 +141,17 @@ function AdminPage() {
         {setStatus.isError ? (
           <div className="account-note error" style={{ marginTop: 12 }}>
             تعذر تغيير حالة الحساب، حاول مرة أخرى.
+          </div>
+        ) : null}
+
+        {removeAccount.isError ? (
+          <div className="account-note error" style={{ marginTop: 12 }}>
+            تعذر حذف الحساب، حاول مرة أخرى.
+          </div>
+        ) : null}
+        {removeAccount.isSuccess ? (
+          <div className="account-note ok" style={{ marginTop: 12 }}>
+            تم حذف الحساب. يمكن لصاحبته التسجيل من جديد بنفس الإيميل.
           </div>
         ) : null}
 
@@ -175,7 +202,7 @@ function AdminPage() {
                     <button
                       type="button"
                       className="btn btn-sm btn-emerald"
-                      disabled={setStatus.isPending}
+                      disabled={busy}
                       onClick={() => setStatus.mutate({ id: m.id, status: "approved" })}
                     >
                       اعتماد الحساب
@@ -185,12 +212,22 @@ function AdminPage() {
                     <button
                       type="button"
                       className="btn btn-sm btn-rose"
-                      disabled={setStatus.isPending}
+                      disabled={busy}
                       onClick={() => setStatus.mutate({ id: m.id, status: "suspended" })}
                     >
                       رفض / إيقاف
                     </button>
                   ) : null}
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-rose"
+                    disabled={busy}
+                    onClick={() => confirmDelete(m)}
+                  >
+                    {removeAccount.isPending && removeAccount.variables === m.id
+                      ? "جارٍ الحذف…"
+                      : "🗑️ حذف الإيميل"}
+                  </button>
                 </div>
               </div>
             ))}
