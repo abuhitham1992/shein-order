@@ -4,6 +4,7 @@
 
   let state = {
     fxRate: 412,
+    usdRate: 3.83,
     displayCurrency: 'SAR',
     notificationsEnabled: false,
     orders: [],
@@ -35,12 +36,14 @@
   function applyLoadedState(parsed) {
     parsed = parsed || {};
     state.fxRate = Number(parsed.fxRate) > 0 ? Number(parsed.fxRate) : 412;
-    state.displayCurrency = parsed.displayCurrency === 'YER' ? 'YER' : 'SAR';
+    state.usdRate = Number(parsed.usdRate) > 0 ? Number(parsed.usdRate) : 3.83;
+    state.displayCurrency = normalizeCurrency(parsed.displayCurrency);
     state.notificationsEnabled = Boolean(parsed.notificationsEnabled);
     state.orders = Array.isArray(parsed.orders) ? parsed.orders : [];
     state.shipments = Array.isArray(parsed.shipments) ? parsed.shipments : [];
     state.activityLogs = Array.isArray(parsed.activityLogs) ? parsed.activityLogs : [];
     document.getElementById('fxRateInput').value = state.fxRate;
+    document.getElementById('usdRateInput').value = state.usdRate;
     updateCurrencyButtons();
   }
 
@@ -101,6 +104,20 @@
     }
   }
 
+  function onUsdRateInput(e) {
+    const val = parseFloat(e.target.value);
+    if (val > 0) {
+      state.usdRate = val;
+      saveState();
+      renderAll();
+    }
+  }
+
+  // العملات المتاحة: ريال سعودي، ريال يمني، دولار أمريكي
+  function normalizeCurrency(curr) {
+    return curr === 'YER' || curr === 'USD' ? curr : 'SAR';
+  }
+
   function setDisplayCurrency(curr) {
     state.displayCurrency = curr;
     saveState();
@@ -111,15 +128,21 @@
   function updateCurrencyButtons() {
     document.getElementById('viewSAR').classList.toggle('active', state.displayCurrency === 'SAR');
     document.getElementById('viewYER').classList.toggle('active', state.displayCurrency === 'YER');
+    document.getElementById('viewUSD').classList.toggle('active', state.displayCurrency === 'USD');
   }
 
   function convertAmount(amount, fromCurr, toCurr) {
     const num = parseFloat(amount) || 0;
     const rate = state.fxRate > 0 ? state.fxRate : 412;
+    const usdRate = state.usdRate > 0 ? state.usdRate : 3.83;
     if (fromCurr === toCurr) return num;
-    if (fromCurr === 'SAR' && toCurr === 'YER') return num * rate;
-    if (fromCurr === 'YER' && toCurr === 'SAR') return num / rate;
-    return num;
+    // التحويل يمر عبر الريال السعودي: 1 ر.س = rate ر.ي ، 1 $ = usdRate ر.س
+    let inSar = num;
+    if (fromCurr === 'YER') inSar = num / rate;
+    else if (fromCurr === 'USD') inSar = num * usdRate;
+    if (toCurr === 'YER') return inSar * rate;
+    if (toCurr === 'USD') return inSar / usdRate;
+    return inSar;
   }
 
   function formatMoney(amount, curr = state.displayCurrency) {
@@ -128,7 +151,7 @@
       minimumFractionDigits: Number.isInteger(rounded) ? 0 : 2,
       maximumFractionDigits: 2
     });
-    const label = curr === 'SAR' ? 'ر.س' : 'ر.ي';
+    const label = curr === 'USD' ? '$' : curr === 'SAR' ? 'ر.س' : 'ر.ي';
     return `${formatted} ${label}`;
   }
 
@@ -260,7 +283,7 @@
 
   function calcOrderMetrics(order, targetCurr = state.displayCurrency) {
     const b = order.bundle || {};
-    const curr = b.currency === 'YER' ? 'YER' : 'SAR';
+    const curr = normalizeCurrency(b.currency);
     const qty = Math.max(1, parseInt(b.qty, 10) || 1);
 
     const paidAmount = convertAmount(b.paid, curr, targetCurr);
@@ -1077,6 +1100,7 @@
       exportedAt: new Date().toISOString(),
       designer: 'ENG. Mohammed Alhakeemi 777007874',
       fxRate: source.fxRate,
+      usdRate: source.usdRate,
       displayCurrency: source.displayCurrency,
       orders: source.orders,
       shipments: source.shipments,
@@ -1105,10 +1129,12 @@
         if (Array.isArray(imported.shipments)) state.shipments = imported.shipments;
         if (Array.isArray(imported.activityLogs)) state.activityLogs = imported.activityLogs;
         if (Number(imported.fxRate) > 0) state.fxRate = Number(imported.fxRate);
-        if (imported.displayCurrency === 'SAR' || imported.displayCurrency === 'YER') {
+        if (Number(imported.usdRate) > 0) state.usdRate = Number(imported.usdRate);
+        if (imported.displayCurrency === 'SAR' || imported.displayCurrency === 'YER' || imported.displayCurrency === 'USD') {
           state.displayCurrency = imported.displayCurrency;
         }
         document.getElementById('fxRateInput').value = state.fxRate;
+        document.getElementById('usdRateInput').value = state.usdRate;
         updateCurrencyButtons();
         saveState();
         renderAll();
@@ -1125,6 +1151,7 @@
   // يُستدعى من الصفحة بعد تحميل بيانات الحساب
   function initSheinApp(initial) {
     document.getElementById('fxRateInput').addEventListener('input', onFxRateInput);
+    document.getElementById('usdRateInput').addEventListener('input', onUsdRateInput);
     loadState(initial);
     renderAll();
   }

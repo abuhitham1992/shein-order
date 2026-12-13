@@ -17,6 +17,7 @@ export interface SheinItem {
 
 export interface SheinState {
   fxRate: number;
+  usdRate: number;
   displayCurrency: string;
   notificationsEnabled: boolean;
   orders: SheinItem[];
@@ -161,7 +162,7 @@ export function createCloudSync(userId: string, onError: (message: string) => vo
       fetchRows("shipments"),
       supabase
         .from("user_settings")
-        .select("fx_rate, display_currency, notifications_enabled, activity_logs")
+        .select("fx_rate, usd_rate, display_currency, notifications_enabled, activity_logs")
         .eq("user_id", userId)
         .maybeSingle(),
     ]);
@@ -180,6 +181,7 @@ export function createCloudSync(userId: string, onError: (message: string) => vo
     const s = settingsRes.data;
     const settings = {
       fxRate: s ? Number(s.fx_rate) : 412,
+      usdRate: s ? Number(s.usd_rate) : 3.83,
       displayCurrency: s?.display_currency ?? "SAR",
       notificationsEnabled: s?.notifications_enabled ?? false,
       activityLogs: Array.isArray(s?.activity_logs) ? (s.activity_logs as unknown[]) : [],
@@ -253,13 +255,18 @@ export function createCloudSync(userId: string, onError: (message: string) => vo
 
     const settingsJson = stableStringify({
       fxRate: Number(state.fxRate) > 0 ? Number(state.fxRate) : 412,
-      displayCurrency: state.displayCurrency === "YER" ? "YER" : "SAR",
+      usdRate: Number(state.usdRate) > 0 ? Number(state.usdRate) : 3.83,
+      displayCurrency:
+        state.displayCurrency === "YER" || state.displayCurrency === "USD"
+          ? state.displayCurrency
+          : "SAR",
       notificationsEnabled: Boolean(state.notificationsEnabled),
       activityLogs: Array.isArray(state.activityLogs) ? state.activityLogs : [],
     });
     if (settingsJson !== syncedSettings) {
       const parsed = JSON.parse(settingsJson) as {
         fxRate: number;
+        usdRate: number;
         displayCurrency: string;
         notificationsEnabled: boolean;
         activityLogs: StoredJson;
@@ -267,6 +274,7 @@ export function createCloudSync(userId: string, onError: (message: string) => vo
       const { error } = await supabase.from("user_settings").upsert({
         user_id: userId,
         fx_rate: parsed.fxRate,
+        usd_rate: parsed.usdRate,
         display_currency: parsed.displayCurrency,
         notifications_enabled: parsed.notificationsEnabled,
         activity_logs: parsed.activityLogs,

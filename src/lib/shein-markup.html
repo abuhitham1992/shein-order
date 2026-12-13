@@ -22,10 +22,19 @@
         </div>
       </div>
 
+      <div class="fx-row">
+        <span class="fx-label">سعر الدولار (1 $ =):</span>
+        <div class="fx-controls">
+          <input type="number" id="usdRateInput" step="any" min="0.0001" value="3.83" />
+          <span class="fx-label">ر.س</span>
+        </div>
+      </div>
+
       <div class="action-bar">
         <div class="seg-group">
           <button type="button" class="seg-btn active" id="viewSAR" onclick="setDisplayCurrency('SAR')">عرض بالـ ر.س</button>
           <button type="button" class="seg-btn" id="viewYER" onclick="setDisplayCurrency('YER')">عرض بالـ ر.ي</button>
+          <button type="button" class="seg-btn" id="viewUSD" onclick="setDisplayCurrency('USD')">عرض بالـ $</button>
         </div>
 
         <div class="icon-btns">
@@ -243,6 +252,7 @@
             <select id="bundleCurrency">
               <option value="SAR">ريال سعودي (ر.س)</option>
               <option value="YER">ريال يمني (ر.ي)</option>
+              <option value="USD">دولار أمريكي ($)</option>
             </select>
           </div>
           <div class="field">

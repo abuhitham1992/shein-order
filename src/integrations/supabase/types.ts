@@ -118,6 +118,7 @@ export type Database = {
           fx_rate: number
           notifications_enabled: boolean
           updated_at: string
+          usd_rate: number
           user_id: string
         }
         ComputedFields: never
@@ -127,6 +128,7 @@ export type Database = {
           fx_rate?: number
           notifications_enabled?: boolean
           updated_at?: string
+          usd_rate?: number
           user_id?: string
         }
         Update: {
@@ -135,6 +137,7 @@ export type Database = {
           fx_rate?: number
           notifications_enabled?: boolean
           updated_at?: string
+          usd_rate?: number
           user_id?: string
         }
         Relationships: []

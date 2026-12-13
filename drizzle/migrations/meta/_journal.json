@@ -15,6 +15,13 @@
       "when": 1797174676091,
       "tag": "0001_default_fx_rate_412",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797174931136,
+      "tag": "0002_add_usd_rate",
+      "breakpoints": true
     }
   ]
 }

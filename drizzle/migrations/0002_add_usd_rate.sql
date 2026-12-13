@@ -1,0 +1,1 @@
+alter table public.user_settings add column usd_rate numeric not null default 3.83;
