@@ -1045,8 +1045,6 @@
     const lines = [];
     lines.push(`مرحباً ${order.customerName || 'عزيزتي'} ✨`);
     lines.push(`تفاصيل طلبكِ من شي إن:`);
-    if (order.orderDate) lines.push(`تاريخ الطلب: ${order.orderDate}`);
-    if (order.expectedDate) lines.push(`الوصول المتوقع: ${order.expectedDate}`);
     lines.push(`------------------------`);
     if (b.code) lines.push(`كود القطع: ${b.code}`);
     if (b.tracking) lines.push(`كود التتبع: ${b.tracking}`);
