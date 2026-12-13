@@ -1,0 +1,312 @@
+<div class="app-shell">
+  <main class="main-col">
+    <section class="top-panel">
+      <div class="top-head">
+        <div class="brand">
+          <div class="brand-mark">S</div>
+          <div>
+            <h1>مدير طلبات شي إن</h1>
+            <p>إدارة الطلبات، الصور، والحسابات بسهولة</p>
+            <span class="designer-badge" dir="ltr">✦ Designed by ENG. Mohammed Alhakeemi 777007874</span>
+          </div>
+        </div>
+
+        <button type="button" class="btn btn-primary" onclick="openOrderModal()">+ طلب جديد</button>
+      </div>
+
+      <div class="fx-row">
+        <span class="fx-label">سعر الصرف (1 ر.س =):</span>
+        <div class="fx-controls">
+          <input type="number" id="fxRateInput" step="any" min="0.0001" value="140" />
+          <span class="fx-label">ر.ي</span>
+        </div>
+      </div>
+
+      <div class="action-bar">
+        <div class="seg-group">
+          <button type="button" class="seg-btn active" id="viewSAR" onclick="setDisplayCurrency('SAR')">عرض بالـ ر.س</button>
+          <button type="button" class="seg-btn" id="viewYER" onclick="setDisplayCurrency('YER')">عرض بالـ ر.ي</button>
+        </div>
+
+        <div class="icon-btns">
+          <!-- زر الإشعارات -->
+          <button type="button" class="btn icon-square notif-btn" title="فتح وعرض جميع الإشعارات" onclick="openNotificationsModal()">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+            </svg>
+            <span class="notif-dot" id="notifBadge" style="display:none;">0</span>
+          </button>
+
+          <!-- زر الوضع الليلي / المشرق -->
+          <button type="button" class="btn icon-square theme-btn" id="themeToggleBtn" title="تبديل الوضع الليلي والمشرق" onclick="toggleTheme()">
+            <svg id="themeIconSun" style="display:none;" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="5"/>
+              <line x1="12" y1="1" x2="12" y2="3"/>
+              <line x1="12" y1="21" x2="12" y2="23"/>
+              <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+              <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+              <line x1="1" y1="12" x2="3" y2="12"/>
+              <line x1="21" y1="12" x2="23" y2="12"/>
+              <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
+              <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+            </svg>
+            <svg id="themeIconMoon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+            </svg>
+          </button>
+
+          <!-- زر تصدير البيانات إلى ملف JSON -->
+          <button type="button" id="exportJsonBtn" class="btn export-json-btn" title="تصدير كافة البيانات إلى ملف JSON" onclick="exportBackup()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            <span>تصدير JSON</span>
+          </button>
+
+          <!-- استيراد نسخة JSON -->
+          <button type="button" class="btn icon-square import-btn" title="استيراد نسخة احتياطية JSON" onclick="document.getElementById('importFile').click()">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+          </button>
+          <input type="file" id="importFile" accept=".json,application/json" style="display:none" onchange="importBackup(event)" />
+        </div>
+      </div>
+    </section>
+
+    <section class="stats-grid" id="statsGrid"></section>
+
+    <section class="filters-bar">
+      <div class="search-wrap">
+        <input type="text" id="searchInput" placeholder="ابحثي باسم الزبونة، رقم الجوال، كود القطع، كود التتبع، أو وصف القطع..." oninput="renderOrders()" />
+      </div>
+      <select id="paymentFilter" onchange="renderOrders()">
+        <option value="all">كل حالات الدفع</option>
+        <option value="paid">مدفوع بالكامل (الباقي 0)</option>
+        <option value="partial">مدفوع جزئياً / عليه باقي</option>
+        <option value="unpaid">غير مدفوع</option>
+      </select>
+    </section>
+
+    <section class="orders-list" id="ordersList"></section>
+  </main>
+
+  <!-- العمود الجانبي: شحناتي -->
+  <aside class="side-col" id="myShipmentsSidebar">
+    <section class="side-panel">
+      <div class="side-head">
+        <h2 class="side-title">📦 شحناتي</h2>
+        <button type="button" class="btn btn-sm btn-sky" onclick="openShipmentModal()">+ شحنة</button>
+      </div>
+      <p class="side-sub">لمتابعة الشحنات المجمّعة (مثل قطع أكثر من زبونة في شحنة واحدة) برمز التتبع وعدد القطع والحالة وموعد الوصول والصور.</p>
+      <div class="shipments-stack" id="shipmentsList"></div>
+    </section>
+  </aside>
+
+  <footer class="footer-credit">
+    <div class="sig" dir="ltr">
+      <span>✦</span>
+      <span>Designed by ENG. Mohammed Alhakeemi 777007874</span>
+      <span>✦</span>
+    </div>
+  </footer>
+</div>
+
+<div class="fab-group">
+  <button type="button" class="btn btn-primary fab" onclick="openOrderModal()">+ طلب زبونة جديد</button>
+  <button type="button" class="btn btn-sky fab" onclick="openShipmentModal()">+ إضافة في شحناتي</button>
+</div>
+
+<!-- نافذة إضافة / تعديل شحنة في "شحناتي" -->
+<div class="modal-backdrop" id="shipmentModal">
+  <div class="modal" style="max-width:600px;">
+    <div class="modal-head">
+      <h2 id="shipmentModalTitle">إضافة شحنة إلى "شحناتي"</h2>
+      <button type="button" class="btn btn-sm" onclick="closeShipmentModal()">إغلاق</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="editShipmentId" />
+      <div class="form-grid">
+        <div class="field">
+          <label>رمز التتبع</label>
+          <input type="text" id="shipmentTracking" placeholder="مثال: TRK-987654321" />
+        </div>
+        <div class="field">
+          <label>عدد القطع</label>
+          <input type="number" id="shipmentQty" min="1" step="1" value="1" />
+        </div>
+        <div class="field">
+          <label>حالة الشحنة</label>
+          <select id="shipmentStatus">
+            <option value="قيد التجهيز">قيد التجهيز</option>
+            <option value="تم الشحن">تم الشحن</option>
+            <option value="في الطريق">في الطريق</option>
+            <option value="وصلت">وصلت</option>
+            <option value="متأخرة">متأخرة</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>موعد الوصول المتوقع (اختياري)</label>
+          <input type="date" id="shipmentExpectedDate" />
+        </div>
+      </div>
+      <div class="field" style="margin-top:12px;">
+        <label>وصف القطع (يمكن ذكر قطع أكثر من زبونة في هذه الشحنة)</label>
+        <textarea id="shipmentDesc" placeholder="مثال: فستان الزبونة الأولى + شنطة وحذاء الزبونة الثانية..."></textarea>
+      </div>
+      <div class="field" style="margin-top:12px;">
+        <label>صور الشحنة / القطع (يمكن اختيار أكثر من صورة)</label>
+        <input type="file" id="shipmentImagesInput" accept="image/*" multiple onchange="handleShipmentImages(this)" />
+        <div class="multi-preview-grid" id="shipmentImagesPreview"></div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn" onclick="closeShipmentModal()">إلغاء</button>
+      <button type="button" class="btn btn-primary" onclick="saveShipment()">حفظ في شحناتي</button>
+    </div>
+  </div>
+</div>
+
+<!-- نافذة عرض جميع الإشعارات -->
+<div class="modal-backdrop" id="notificationsModal">
+  <div class="modal" style="max-width:540px;">
+    <div class="modal-head">
+      <h2>🔔 جميع الإشعارات والتنبيهات</h2>
+      <button type="button" class="btn btn-sm" onclick="closeNotificationsModal()">إغلاق</button>
+    </div>
+    <div class="modal-body">
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
+        <button type="button" class="btn btn-sm btn-amber" onclick="enableBrowserNotifications()">تفعيل إشعارات الجهاز</button>
+        <button type="button" class="btn btn-sm btn-rose" onclick="clearActivityLogs()">مسح سجل الإشعارات</button>
+      </div>
+      <div id="notifModalContent"></div>
+    </div>
+  </div>
+</div>
+
+<!-- نافذة إضافة / تعديل طلب (إدخال القطع دفعة واحدة) -->
+<div class="modal-backdrop" id="orderModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="orderModalTitle">إضافة طلب جديد</h2>
+      <button type="button" class="btn btn-sm" onclick="closeOrderModal()">إغلاق</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="editOrderId" />
+
+      <div class="form-grid">
+        <div class="field">
+          <label>اسم الزبونة (اختياري)</label>
+          <input type="text" id="custName" placeholder="مثال: أم خالد" />
+        </div>
+        <div class="field">
+          <label>رقم التواصل / واتساب (اختياري)</label>
+          <input type="text" id="custPhone" placeholder="مثال: 770000000" />
+        </div>
+        <div class="field">
+          <label>تاريخ عمل الطلب (اختياري)</label>
+          <input type="date" id="orderDate" />
+        </div>
+        <div class="field">
+          <label>تاريخ الوصول المتوقع (اختياري)</label>
+          <input type="date" id="expectedDate" />
+        </div>
+      </div>
+
+      <div class="field" style="margin-top:12px;">
+        <label>ملاحظات سريعة للطلب (اختياري)</label>
+        <input type="text" id="orderNotes" placeholder="مثال: مستعجلة، هدية..." />
+      </div>
+
+      <div class="section-divider">
+        <h3>بيانات القطع (إدخال دفعة واحدة)</h3>
+        <div class="form-grid">
+          <div class="field">
+            <label>كود القطع (اختياري)</label>
+            <input type="text" id="bundleCode" placeholder="أكواد أو روابط القطع..." />
+          </div>
+          <div class="field">
+            <label>كود التتبع (اختياري)</label>
+            <input type="text" id="bundleTracking" placeholder="مثال: TRK-123456789" />
+          </div>
+          <div class="field">
+            <label>عدد القطع</label>
+            <input type="number" id="bundleQty" min="1" step="1" value="1" />
+          </div>
+          <div class="field">
+            <label>عملة المبالغ</label>
+            <select id="bundleCurrency">
+              <option value="SAR">ريال سعودي (ر.س)</option>
+              <option value="YER">ريال يمني (ر.ي)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>المدفوع</label>
+            <input type="number" id="bundlePaid" step="any" min="0" placeholder="0" oninput="syncModalTotal()" />
+          </div>
+          <div class="field">
+            <label>الباقي من الدفع</label>
+            <input type="number" id="bundleRemaining" step="any" min="0" placeholder="0" oninput="syncModalTotal()" />
+          </div>
+          <div class="field">
+            <label>إجمالي المبلغ (المدفوع + الباقي)</label>
+            <input type="number" id="bundleTotalPreview" step="any" readonly value="0" />
+          </div>
+          <div class="field">
+            <label>تكلفة شحن القطع (خاصة بالزبونة)</label>
+            <input type="number" id="bundleShipping" step="any" min="0" placeholder="0" />
+          </div>
+        </div>
+
+        <div class="field" style="margin-top:12px;">
+          <label>وصف القطع (المقاسات، الألوان، الموديلات - اختياري)</label>
+          <textarea id="bundleDesc" placeholder="اكتبي وصف القطع كاملة دفعة واحدة..."></textarea>
+        </div>
+
+        <div class="field" style="margin-top:12px;">
+          <label>صور القطع للزبونة (يمكن اختيار أكثر من صورة دفعة واحدة)</label>
+          <input type="file" id="bundleImagesInput" accept="image/*" multiple onchange="handleMultiImages(this)" />
+          <div class="multi-preview-grid" id="modalImagesPreview"></div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn" onclick="closeOrderModal()">إلغاء</button>
+      <button type="button" class="btn btn-primary" onclick="saveOrder()">حفظ الطلب</button>
+    </div>
+  </div>
+</div>
+
+<!-- نافذة فتح الصورة وتكبيرها والاطلاع على التفاصيل -->
+<div class="modal-backdrop" id="imageViewerModal">
+  <div class="modal" style="max-width:720px;">
+    <div class="modal-head">
+      <h2>معاينة وتكبير الصور والبيانات</h2>
+      <button type="button" class="btn btn-sm" onclick="closeImageViewerModal()">إغلاق</button>
+    </div>
+    <div class="modal-body" id="imageViewerBody"></div>
+  </div>
+</div>
+
+<!-- نافذة فاتورة الواتساب -->
+<div class="modal-backdrop" id="invoiceModal">
+  <div class="modal" style="max-width:520px;">
+    <div class="modal-head">
+      <h2>فاتورة الزبونة للواتساب</h2>
+      <button type="button" class="btn btn-sm" onclick="closeInvoiceModal()">إغلاق</button>
+    </div>
+    <div class="modal-body">
+      <pre class="invoice-box" id="invoiceText"></pre>
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button type="button" class="btn btn-emerald" onclick="copyInvoiceText()">نسخ النص للواتساب</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>

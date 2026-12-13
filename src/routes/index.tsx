@@ -1,23 +1,45 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useEffect } from "react";
 
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
+import markup from "../lib/shein-markup.html?raw";
+import sheinCss from "../shein.css?url";
+
+const TITLE = "مدير طلبات شي إن — Designed by ENG. Mohammed Alhakeemi 777007874";
+const DESCRIPTION = "إدارة طلبات شي إن، الصور، الشحنات والحسابات بسهولة";
+
 export const Route = createFileRoute("/")({
+  head: () => ({
+    meta: [
+      { title: TITLE },
+      { name: "description", content: DESCRIPTION },
+      { property: "og:title", content: TITLE },
+      { property: "og:description", content: DESCRIPTION },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+    links: [{ rel: "stylesheet", href: sheinCss }],
+  }),
   component: Index,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
+declare global {
+  interface Window {
+    initSheinApp?: () => void;
+  }
+}
+
 function Index() {
-  return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
-    </div>
-  );
+  // The app logic lives in public/shein-app.js and drives this markup directly,
+  // so it starts only once the markup is on the page.
+  useEffect(() => {
+    if (window.initSheinApp) {
+      window.initSheinApp();
+      return;
+    }
+    const script = document.createElement("script");
+    script.src = "/shein-app.js";
+    document.body.appendChild(script);
+  }, []);
+
+  return <div data-testid="shein-app" dangerouslySetInnerHTML={{ __html: markup }} />;
 }

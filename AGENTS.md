@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## App structure
+- The app is a faithful port of the user's original single-file HTML app: markup in `src/lib/shein-markup.html`, styles in `src/shein.css`, logic in `public/shein-app.js` (plain script, global functions called by inline `onclick`). Why: the user asked for an exact copy; edit these files in place instead of rewriting into React components.
+- `src/styles.css` imports Tailwind without preflight. Why: the original stylesheet relies on browser default styles.
+- `src/routes/index.tsx` starts the script via `window.initSheinApp()` after mount. Why: the script reads elements by id and must run after the markup exists.
