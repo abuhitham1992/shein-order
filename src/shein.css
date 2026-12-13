@@ -1132,3 +1132,20 @@
       bottom: 14px;
     }
   }
+
+  /* ثلاثة أزرار عملات: تبقى في سطر واحد على الجوال */
+  .seg-btn {
+    white-space: nowrap;
+  }
+
+  @media (max-width: 600px) {
+    .seg-group {
+      display: flex;
+      width: 100%;
+    }
+
+    .seg-btn {
+      flex: 1;
+      padding: 8px 6px;
+    }
+  }
