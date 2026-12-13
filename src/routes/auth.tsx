@@ -26,7 +26,7 @@ type Mode = "signin" | "signup" | "forgot";
 function explain(message: string): string {
   if (/invalid login credentials/i.test(message)) return "الإيميل أو كلمة المرور غير صحيحة";
   if (/email not confirmed/i.test(message))
-    return "يجب تأكيد الإيميل أولاً من الرسالة التي وصلت إلى بريدك";
+    return "إيميلك لم يُؤكَّد بعد. افتحي رسالة التأكيد التي وصلت إلى بريدك (وابحثي أيضاً في الرسائل غير المرغوبة) واضغطي الرابط، ثم سجّلي الدخول.";
   if (/already registered/i.test(message)) return "هذا الإيميل مسجّل من قبل، سجّلي الدخول";
   if (/password/i.test(message)) return "كلمة المرور ضعيفة أو قصيرة، اختاري كلمة أقوى (6 أحرف على الأقل)";
   if (/rate limit|too many/i.test(message)) return "محاولات كثيرة، انتظري قليلاً ثم حاولي مرة أخرى";
@@ -41,6 +41,8 @@ function AuthPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  // The address that still has to confirm its email; set after a sign-up or a refused sign-in.
+  const [unconfirmed, setUnconfirmed] = useState("");
 
   // Already signed in (for example after confirming the email): go straight to the app.
   useEffect(() => {
@@ -53,6 +55,28 @@ function AuthPage() {
     setMode(next);
     setError("");
     setNotice("");
+    setUnconfirmed("");
+  }
+
+  async function resendConfirmation() {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    const { error: e } = await supabase.auth.resend({
+      type: "signup",
+      email: unconfirmed,
+      options: { emailRedirectTo: window.location.origin },
+    });
+    setBusy(false);
+    if (e) {
+      setError(
+        /rate limit|too many|security purposes/i.test(e.message)
+          ? "أُرسلت رسالة قبل قليل، انتظري دقيقة ثم حاولي مرة أخرى"
+          : "تعذر إرسال الرسالة، حاولي مرة أخرى",
+      );
+      return;
+    }
+    setNotice("أرسلنا رسالة تأكيد جديدة إلى بريدك. اضغطي الرابط الذي فيها ثم سجّلي الدخول.");
   }
 
   async function submit(event: FormEvent) {
@@ -60,6 +84,7 @@ function AuthPage() {
     setBusy(true);
     setError("");
     setNotice("");
+    setUnconfirmed("");
     const address = email.trim().toLowerCase();
     try {
       if (mode === "signin") {
@@ -78,7 +103,10 @@ function AuthPage() {
         } else if (data.user && data.user.identities?.length === 0) {
           setError("هذا الإيميل مسجّل من قبل، سجّلي الدخول");
         } else {
-          setNotice("تم إنشاء الحساب. افتحي الرسالة التي وصلت إلى بريدك واضغطي رابط التأكيد ثم سجّلي الدخول.");
+          setUnconfirmed(address);
+          setNotice(
+            "تم إنشاء الحساب. بقيت خطوة واحدة: افتحي الرسالة التي وصلت إلى بريدك (وابحثي أيضاً في الرسائل غير المرغوبة) واضغطي رابط التأكيد، ثم سجّلي الدخول.",
+          );
         }
       } else {
         const { error: e } = await supabase.auth.resetPasswordForEmail(address, {
@@ -88,7 +116,9 @@ function AuthPage() {
         setNotice("أرسلنا إلى بريدك رابطاً لتعيين كلمة مرور جديدة.");
       }
     } catch (e) {
-      setError(explain(e instanceof Error ? e.message : ""));
+      const message = e instanceof Error ? e.message : "";
+      if (/email not confirmed/i.test(message)) setUnconfirmed(address);
+      setError(explain(message));
     } finally {
       setBusy(false);
     }
@@ -111,6 +141,11 @@ function AuthPage() {
         </p>
         {error ? <div className="account-note error">{error}</div> : null}
         {notice ? <div className="account-note ok">{notice}</div> : null}
+        {unconfirmed ? (
+          <button type="button" className="btn" disabled={busy} onClick={() => void resendConfirmation()}>
+            إعادة إرسال رسالة التأكيد
+          </button>
+        ) : null}
         <form className="account-form" onSubmit={submit}>
           <div className="field">
             <label htmlFor="authEmail">البريد الإلكتروني</label>
