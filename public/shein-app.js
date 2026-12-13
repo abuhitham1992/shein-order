@@ -384,8 +384,38 @@
       .replace(/"/g, '&quot;');
   }
 
+  // طيّ قائمة الطلبات وقائمة الشحنات حتى لا تطول الصفحة: مطويتان في البداية وتفتحان بالسهم
+  const foldOpen = { orders: false, shipments: false };
+
+  // القائمة الفارغة تبقى ظاهرة دائماً لأن فيها أزرار البداية
+  function applyFold(kind, count, total) {
+    const toggle = document.getElementById(kind + 'Toggle');
+    const list = document.getElementById(kind + 'List');
+    const countEl = document.getElementById(kind + 'Count');
+    if (!toggle || !list) return;
+    const hasAny = total > 0;
+    const open = !hasAny || foldOpen[kind];
+    toggle.hidden = !hasAny;
+    toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    toggle.classList.toggle('open', open);
+    list.hidden = !open;
+    if (countEl) countEl.textContent = count;
+  }
+
+  function toggleFold(kind) {
+    foldOpen[kind] = !foldOpen[kind];
+    if (kind === 'orders') renderOrders(); else renderShipmentsSidebar();
+  }
+
+  // البحث أو التصفية يفتحان قائمة الطلبات لتظهر النتائج
+  function onOrdersFilterChange() {
+    foldOpen.orders = true;
+    renderOrders();
+  }
+
   function renderShipmentsSidebar() {
     const container = document.getElementById('shipmentsList');
+    applyFold('shipments', state.shipments.length, state.shipments.length);
     if (!state.shipments.length) {
       container.innerHTML = `
         <div class="side-empty">
@@ -614,6 +644,7 @@
     });
 
     const listEl = document.getElementById('ordersList');
+    applyFold('orders', filtered.length, state.orders.length);
     if (!filtered.length) {
       listEl.innerHTML = `
         <div class="empty-state">

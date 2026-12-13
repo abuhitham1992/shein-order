@@ -602,6 +602,76 @@
     color: var(--ink);
   }
 
+  .fold-toggle {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 14px;
+    margin-bottom: 14px;
+    background: var(--surface);
+    color: var(--ink);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 900;
+    cursor: pointer;
+    text-align: start;
+  }
+
+  .fold-toggle-side {
+    background: var(--surface-2);
+    box-shadow: none;
+    font-size: 14px;
+    margin-bottom: 0;
+  }
+
+  .fold-toggle-side.open {
+    margin-bottom: 12px;
+  }
+
+  .fold-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .fold-count {
+    display: inline-block;
+    min-width: 24px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    font-size: 12px;
+    font-weight: 800;
+    text-align: center;
+  }
+
+  .fold-toggle-side .fold-count {
+    background: var(--surface);
+  }
+
+  .fold-arrow {
+    display: flex;
+    flex-shrink: 0;
+    transition: transform 0.2s ease;
+  }
+
+  .fold-toggle.open .fold-arrow {
+    transform: rotate(180deg);
+  }
+
+  .fold-toggle[hidden],
+  .orders-list[hidden],
+  .shipments-stack[hidden] {
+    display: none;
+  }
+
   .orders-list {
     display: grid;
     gap: 14px;

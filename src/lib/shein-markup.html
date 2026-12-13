@@ -92,9 +92,9 @@
 
     <section class="filters-bar">
       <div class="search-wrap">
-        <input type="text" id="searchInput" placeholder="ابحثي باسم الزبونة، رقم الجوال، كود القطع، كود التتبع، أو وصف القطع..." oninput="renderOrders()" />
+        <input type="text" id="searchInput" placeholder="ابحثي باسم الزبونة، رقم الجوال، كود القطع، كود التتبع، أو وصف القطع..." oninput="onOrdersFilterChange()" />
       </div>
-      <select id="paymentFilter" onchange="renderOrders()">
+      <select id="paymentFilter" onchange="onOrdersFilterChange()">
         <option value="all">كل حالات الدفع</option>
         <option value="paid">مدفوع بالكامل (الباقي 0)</option>
         <option value="partial">مدفوع جزئياً / عليه باقي</option>
@@ -102,7 +102,13 @@
       </select>
     </section>
 
-    <section class="orders-list" id="ordersList"></section>
+    <button type="button" class="fold-toggle" id="ordersToggle" aria-expanded="false" aria-controls="ordersList" onclick="toggleFold('orders')">
+      <span class="fold-label">🛍️ الطلبات <span class="fold-count" id="ordersCount">0</span></span>
+      <span class="fold-arrow" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+      </span>
+    </button>
+    <section class="orders-list" id="ordersList" hidden></section>
   </main>
 
   <!-- العمود الجانبي: شحناتي -->
@@ -113,7 +119,13 @@
         <button type="button" class="btn btn-sm btn-sky" onclick="openShipmentModal()">+ شحنة</button>
       </div>
       <p class="side-sub">لمتابعة الشحنات المجمّعة (مثل قطع أكثر من زبونة في شحنة واحدة) برمز التتبع وعدد القطع والحالة وموعد الوصول والصور.</p>
-      <div class="shipments-stack" id="shipmentsList"></div>
+      <button type="button" class="fold-toggle fold-toggle-side" id="shipmentsToggle" aria-expanded="false" aria-controls="shipmentsList" onclick="toggleFold('shipments')">
+        <span class="fold-label">الشحنات <span class="fold-count" id="shipmentsCount">0</span></span>
+        <span class="fold-arrow" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </span>
+      </button>
+      <div class="shipments-stack" id="shipmentsList" hidden></div>
     </section>
   </aside>
 
