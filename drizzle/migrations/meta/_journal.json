@@ -22,6 +22,13 @@
       "when": 1797174931136,
       "tag": "0002_add_usd_rate",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797324169582,
+      "tag": "0003_image_retention_45_days",
+      "breakpoints": true
     }
   ]
 }

@@ -77,6 +77,7 @@ function signature(maps: Record<Table, Map<string, string>>, settings: string): 
 export function createCloudSync(userId: string, onError: (message: string) => void) {
   const pathByUrl = new Map<string, string>();
   const urlByPath = new Map<string, string>();
+  const expiredPaths = new Set<string>();
   let synced: Record<Table, Map<string, string>> = { orders: new Map(), shipments: new Map() };
   let syncedSettings = "";
   let pending: SheinState | null = null;
@@ -102,7 +103,22 @@ export function createCloudSync(userId: string, onError: (message: string) => vo
   }
 
   async function signPaths(paths: string[]) {
-    const missing = [...new Set(paths)].filter((p) => !urlByPath.has(p));
+    const valid = new Set<string>();
+    const unique = [...new Set(paths)];
+    for (let i = 0; i < unique.length; i += 100) {
+      const chunk = unique.slice(i, i + 100);
+      const { data, error } = await supabase.rpc("valid_merchant_image_paths", { _paths: chunk });
+      if (error) throw error;
+      for (const entry of data) valid.add(entry.path);
+      for (const path of chunk) {
+        if (valid.has(path)) expiredPaths.delete(path);
+        else {
+          expiredPaths.add(path);
+          urlByPath.delete(path);
+        }
+      }
+    }
+    const missing = [...valid].filter((p) => !urlByPath.has(p));
     for (let i = 0; i < missing.length; i += 100) {
       const chunk = missing.slice(i, i + 100);
       const { data, error } = await supabase.storage
@@ -123,7 +139,9 @@ export function createCloudSync(userId: string, onError: (message: string) => vo
     return {
       ...stored,
       // An image that could not be signed keeps its stored reference, so a later save never drops it.
-      images: stored.images.map((s) =>
+      images: stored.images.filter((s) =>
+        typeof s !== "string" || !s.startsWith(PREFIX) || !expiredPaths.has(s.slice(PREFIX.length)),
+      ).map((s) =>
         typeof s === "string" && s.startsWith(PREFIX)
           ? (urlByPath.get(s.slice(PREFIX.length)) ?? s)
           : s,
@@ -349,9 +367,11 @@ export function createCloudSync(userId: string, onError: (message: string) => vo
       }
       if (running || pending) return null;
       const startedAt = generation;
+      const previousExpired = [...expiredPaths].sort().join("|");
       const remote = await fetchRemote();
       if (startedAt !== generation || running || pending) return null;
-      const changed = signature(remote.maps, remote.settings) !== signature(synced, syncedSettings);
+      const changed = signature(remote.maps, remote.settings) !== signature(synced, syncedSettings)
+        || previousExpired !== [...expiredPaths].sort().join("|");
       synced = remote.maps;
       syncedSettings = remote.settings;
       return changed ? remote.state : null;

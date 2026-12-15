@@ -147,6 +147,12 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      expired_merchant_image_paths: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          path: string
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -155,6 +161,10 @@ export type Database = {
         Returns: boolean
       }
       is_approved: { Args: { _user_id: string }; Returns: boolean }
+      prune_expired_merchant_images: {
+        Args: { _paths: string[] }
+        Returns: undefined
+      }
       request_account_approval: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -162,6 +172,12 @@ export type Database = {
       set_account_status: {
         Args: { _status: string; _user_id: string }
         Returns: undefined
+      }
+      valid_merchant_image_paths: {
+        Args: { _paths: string[] }
+        Returns: {
+          path: string
+        }[]
       }
     }
     Enums: {
