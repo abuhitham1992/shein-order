@@ -29,6 +29,13 @@
       "when": 1797324169582,
       "tag": "0003_image_retention_45_days",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797452570119,
+      "tag": "0004_private_account_notes",
+      "breakpoints": true
     }
   ]
 }
