@@ -1127,7 +1127,7 @@
     }
     const payload = {
       exportedAt: new Date().toISOString(),
-      designer: 'ENG. Mohammed Alhakeemi',
+      designer: 'ENG. Mohammed Alhakeemi 00967-783490183',
       fxRate: source.fxRate,
       usdRate: source.usdRate,
       displayCurrency: source.displayCurrency,
