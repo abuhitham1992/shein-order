@@ -9,18 +9,20 @@ import {
 
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
+import { z } from "zod";
 
 import { BrandHeader } from "@/components/BrandHeader";
 import { AccountNotes } from "@/components/AccountNotes";
 import { supabase } from "@/integrations/supabase/client";
 import { deleteAccount } from "@/lib/account.functions";
-import { STATUS_LABEL, accountsQuery, type AccountStatus, type MerchantAccount } from "@/lib/account";
+import { STATUS_LABEL, accountsQuery, matchesAccountSearch, type AccountStatus, type MerchantAccount } from "@/lib/account";
 
 const TITLE = "إدارة حسابات التاجرات وطلبات الاعتماد";
 // Accounts drawn at a time; the list itself has no upper limit.
 const PAGE_SIZE = 50;
 
 export const Route = createFileRoute("/_authenticated/admin")({
+  validateSearch: z.object({ q: z.string().optional() }),
   beforeLoad: ({ context }) => {
     if (!context.account.isAdmin) throw redirect({ to: "/" });
   },
@@ -113,14 +115,15 @@ function AdminPage() {
     if (ok) removeAccount.mutate(m.id);
   };
 
-  const [search, setSearch] = useState("");
+  const { q } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const search = q ?? "";
   const [shown, setShown] = useState(PAGE_SIZE);
   const [notesAccountId, setNotesAccountId] = useState<string | null>(null);
 
   const merchants = sortAccounts(data.filter((a) => a.id !== account.userId));
   const waiting = merchants.filter((a) => a.status === "pending").length;
-  const term = search.trim().toLowerCase();
-  const matching = term ? merchants.filter((a) => a.email.toLowerCase().includes(term)) : merchants;
+  const matching = merchants.filter((a) => matchesAccountSearch(a, search));
   const visible = matching.slice(0, shown);
 
   return (
@@ -159,17 +162,17 @@ function AdminPage() {
 
         {merchants.length > 0 ? (
           <div className="field" style={{ marginTop: 14 }}>
-            <label htmlFor="accountSearch">بحث بالإيميل</label>
+            <label htmlFor="accountSearch">بحث بالإيميل أو الملاحظات</label>
             <input
               id="accountSearch"
               type="search"
-              dir="ltr"
+              dir="auto"
               value={search}
               onChange={(e) => {
-                setSearch(e.target.value);
+                void navigate({ search: { q: e.target.value }, replace: true });
                 setShown(PAGE_SIZE);
               }}
-              placeholder="name@example.com"
+              placeholder="اكتبي الإيميل أو كلمة من الملاحظات"
             />
           </div>
         ) : null}
@@ -180,7 +183,7 @@ function AdminPage() {
           </div>
         ) : matching.length === 0 ? (
           <div className="side-empty" style={{ marginTop: 14 }}>
-            لا يوجد حساب بهذا الإيميل.
+            لا يوجد حساب يطابق الإيميل أو الملاحظات المدخلة.
           </div>
         ) : (
           <div className="accounts-list">

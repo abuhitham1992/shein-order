@@ -18,6 +18,13 @@ export interface MerchantAccount {
   status: AccountStatus;
   approvalRequestedAt: string | null;
   createdAt: string;
+  notes?: string;
+}
+
+/** One search field matches either the email or the account's saved private notes. */
+export function matchesAccountSearch(account: Pick<MerchantAccount, "email" | "notes">, search: string) {
+  const term = search.trim().toLowerCase();
+  return !term || account.email.toLowerCase().includes(term) || (account.notes ?? "").toLowerCase().includes(term);
 }
 
 const ACCOUNTS_PAGE = 1000;
@@ -60,7 +67,7 @@ export const accountsQuery = queryOptions({
     for (let from = 0; ; from += ACCOUNTS_PAGE) {
       const { data, error } = await supabase
         .from("profiles")
-        .select("id, email, status, approval_requested_at, created_at")
+        .select("id, email, status, approval_requested_at, created_at, account_notes(notes)")
         .order("created_at", { ascending: false })
         .order("id")
         .range(from, from + ACCOUNTS_PAGE - 1);
@@ -72,6 +79,7 @@ export const accountsQuery = queryOptions({
           status: toStatus(row.status),
           approvalRequestedAt: row.approval_requested_at,
           createdAt: row.created_at,
+          notes: row.account_notes?.notes ?? "",
         });
       }
       if (data.length < ACCOUNTS_PAGE) break;

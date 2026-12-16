@@ -34,6 +34,7 @@ export function AccountNotes({ accountId }: { accountId: string }) {
       queryClient.setQueryData(queryKey, text);
       setDraft(null);
       void queryClient.invalidateQueries({ queryKey });
+      void queryClient.invalidateQueries({ queryKey: ["accounts"] });
     },
   });
 
