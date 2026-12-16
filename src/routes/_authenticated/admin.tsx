@@ -11,6 +11,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 
 import { BrandHeader } from "@/components/BrandHeader";
+import { AccountNotes } from "@/components/AccountNotes";
 import { supabase } from "@/integrations/supabase/client";
 import { deleteAccount } from "@/lib/account.functions";
 import { STATUS_LABEL, accountsQuery, type AccountStatus, type MerchantAccount } from "@/lib/account";
@@ -114,6 +115,7 @@ function AdminPage() {
 
   const [search, setSearch] = useState("");
   const [shown, setShown] = useState(PAGE_SIZE);
+  const [notesAccountId, setNotesAccountId] = useState<string | null>(null);
 
   const merchants = sortAccounts(data.filter((a) => a.id !== account.userId));
   const waiting = merchants.filter((a) => a.status === "pending").length;
@@ -228,7 +230,21 @@ function AdminPage() {
                       ? "جارٍ الحذف…"
                       : "🗑️ حذف الإيميل"}
                   </button>
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    aria-expanded={notesAccountId === m.id}
+                    aria-controls={`account-notes-${m.id}`}
+                    onClick={() => setNotesAccountId((current) => current === m.id ? null : m.id)}
+                  >
+                    📝 ملاحظات
+                  </button>
                 </div>
+                {notesAccountId === m.id ? (
+                  <div id={`account-notes-${m.id}`}>
+                    <AccountNotes key={m.id} accountId={m.id} />
+                  </div>
+                ) : null}
               </div>
             ))}
             {matching.length > visible.length ? (
