@@ -8,7 +8,7 @@ import { createCloudSync, type CloudSync, type SheinState } from "@/lib/cloud-sy
 
 import markup from "../../lib/shein-markup.html?raw";
 
-const TITLE = "مدير طلبات شي إن — Designed by ENG. Mohammed Alhakeemi 00967-777007874";
+const TITLE = "مدير طلبات شي إن — Designed by ENG. Mohammed Alhakeemi";
 const DESCRIPTION = "إدارة طلبات شي إن، الصور، الشحنات والحسابات بسهولة";
 // Where the app kept its data before accounts existed; moved into the account once, then removed.
 const LEGACY_KEY = "shein_orders_lyan_v11";
