@@ -169,7 +169,7 @@ function AdminPage() {
               dir="auto"
               value={search}
               onChange={(e) => {
-                void navigate({ search: { q: e.target.value }, replace: true });
+                void navigate({ search: e.target.value ? { q: e.target.value } : {}, replace: true });
                 setShown(PAGE_SIZE);
               }}
               placeholder="اكتبي الإيميل أو كلمة من الملاحظات"
