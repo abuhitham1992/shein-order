@@ -4,7 +4,7 @@ import { PendingScreen } from "@/components/PendingScreen";
 import { fetchAccount } from "@/lib/account";
 
 // Client-only: the session lives in the browser. Everything under this layout needs a signed-in,
-// approved account; the database enforces the same rule on every row and image.
+// approved account or one still inside its free trial; the database enforces the same rule on every row and image.
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
   beforeLoad: async () => {
@@ -17,6 +17,6 @@ export const Route = createFileRoute("/_authenticated")({
 
 function AccountGate() {
   const { account } = Route.useRouteContext();
-  if (account.status !== "approved") return <PendingScreen account={account} />;
+  if (account.access !== "approved" && account.access !== "trial") return <PendingScreen account={account} />;
   return <Outlet />;
 }

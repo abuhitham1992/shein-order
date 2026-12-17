@@ -163,3 +163,28 @@
   color: var(--muted);
   font-weight: 800;
 }
+
+.trial-banner {
+  max-width: 1148px;
+  margin: 10px auto 0;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--amber-soft);
+  color: var(--amber);
+  font-size: 13.5px;
+  font-weight: 800;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+}
+
+.trial-banner span {
+  font-weight: 700;
+}
+
+@media (max-width: 1212px) {
+  .trial-banner {
+    margin-inline: 16px;
+  }
+}

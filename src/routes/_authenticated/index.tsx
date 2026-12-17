@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { memo, useEffect, useState } from "react";
 
+import { TrialBanner } from "@/components/TrialBanner";
 import { useSignOut } from "@/hooks/use-sign-out";
 import { pendingCountQuery } from "@/lib/account";
 import { createCloudSync, type CloudSync, type SheinState } from "@/lib/cloud-sync";
@@ -170,6 +171,9 @@ function Index() {
   return (
     <>
       <AccountBar />
+      {account.access === "trial" && account.trialMsLeft !== null ? (
+        <TrialBanner msLeft={account.trialMsLeft} />
+      ) : null}
       {phase === "loading" ? <div className="account-loading">جاري تحميل بياناتك...</div> : null}
       {phase === "error" ? (
         <div className="account-loading">

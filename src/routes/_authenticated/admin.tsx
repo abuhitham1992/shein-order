@@ -15,7 +15,7 @@ import { BrandHeader } from "@/components/BrandHeader";
 import { AccountNotes } from "@/components/AccountNotes";
 import { supabase } from "@/integrations/supabase/client";
 import { deleteAccount } from "@/lib/account.functions";
-import { STATUS_LABEL, accountsQuery, matchesAccountSearch, type AccountStatus, type MerchantAccount } from "@/lib/account";
+import { STATUS_LABEL, accountsQuery, matchesAccountSearch, trialLabel, type AccountStatus, type MerchantAccount } from "@/lib/account";
 
 const TITLE = "إدارة حسابات التاجرات وطلبات الاعتماد";
 // Accounts drawn at a time; the list itself has no upper limit.
@@ -194,6 +194,11 @@ function AdminPage() {
                 </div>
                 <div className="account-row-actions">
                   <span className={BADGE[m.status]}>{STATUS_LABEL[m.status]}</span>
+                  {m.status === "pending" ? (
+                    <span className="badge b-neutral" data-testid="trial-state">
+                      {trialLabel(m.trialStartedAt, Date.now())}
+                    </span>
+                  ) : null}
                   {m.status !== "approved" && m.approvalRequestedAt ? (
                     <span className="badge b-sky">🔔 طلبت الاعتماد</span>
                   ) : null}

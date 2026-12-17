@@ -6,7 +6,7 @@ import { useSignOut } from "@/hooks/use-sign-out";
 import { supabase } from "@/integrations/supabase/client";
 import type { Account } from "@/lib/account";
 
-/** What a signed-in merchant sees until the master approves her email. No app data loads here. */
+/** What a signed-in merchant sees once her free trial is over or her account is rejected, until the master approves it. No app data loads here. */
 export function PendingScreen({ account }: { account: Account }) {
   const router = useRouter();
   const signOut = useSignOut();
@@ -39,23 +39,23 @@ export function PendingScreen({ account }: { account: Account }) {
     setRequestedAt(new Date().toISOString());
   }
 
-  const suspended = account.status === "suspended";
+  const suspended = account.access === "rejected";
+  const title = suspended ? "تم إيقاف حسابك" : "انتهت فترة التجربة المجانية";
+  const note = suspended
+    ? "تم إيقاف هذا الحساب من قبل المسؤول."
+    : "انتهت فترة التجربة المجانية (48 ساعة). حسابك بحاجة لموافقة المسؤول للمتابعة.";
 
   return (
     <div className="account-page">
       <div className="account-card">
         <BrandHeader />
-        <h2 className="account-title">
-          {suspended ? "تم إيقاف حسابك" : "حسابك بانتظار اعتماد المسؤول"}
-        </h2>
-        <div className="account-note wait">
-          {suspended ? "تم إيقاف هذا الحساب من قبل المسؤول." : "حسابك بانتظار اعتماد المسؤول."}
-        </div>
+        <h2 className="account-title">{title}</h2>
+        <div className="account-note wait">{note}</div>
         <p className="account-text">
           الحساب: <strong dir="ltr">{account.email}</strong>
           <br />
-          لا يمكن الدخول إلى التطبيق أو رؤية أي بيانات قبل الاعتماد. بعد اعتماد إيميلك مرة واحدة
-          يُفتح حسابك على أي جوال تسجلين الدخول منه.
+          لا يمكن الدخول إلى التطبيق أو رؤية أي بيانات قبل الاعتماد. بياناتك محفوظة، وبعد اعتماد
+          إيميلك مرة واحدة يُفتح حسابك على أي جوال تسجلين الدخول منه.
         </p>
         {error ? <div className="account-note error">{error}</div> : null}
         {requestedAt ? (
