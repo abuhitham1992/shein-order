@@ -7,14 +7,12 @@ import {
   type ErrorComponentProps,
 } from "@tanstack/react-router";
 
-import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { z } from "zod";
 
 import { BrandHeader } from "@/components/BrandHeader";
 import { AccountNotes } from "@/components/AccountNotes";
 import { supabase } from "@/integrations/supabase/client";
-import { deleteAccount } from "@/lib/account.functions";
 import { STATUS_LABEL, accountsQuery, matchesAccountSearch, trialLabel, type AccountStatus, type MerchantAccount } from "@/lib/account";
 
 const TITLE = "إدارة حسابات التاجرات وطلبات الاعتماد";
@@ -101,19 +99,7 @@ function AdminPage() {
     onSettled: () => queryClient.invalidateQueries({ queryKey: accountsQuery.queryKey }),
   });
 
-  const removeAccountFn = useServerFn(deleteAccount);
-  const removeAccount = useMutation({
-    mutationFn: (id: string) => removeAccountFn({ data: { id } }),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: accountsQuery.queryKey }),
-  });
-  const busy = setStatus.isPending || removeAccount.isPending;
-
-  const confirmDelete = (m: MerchantAccount) => {
-    const ok = window.confirm(
-      `هل تريد حذف الحساب ${m.email} نهائياً؟\n\nسيُحذف الإيميل وكل طلباته وشحناته وصوره، ولا يمكن التراجع. بعدها تستطيع صاحبته التسجيل من جديد بنفس الإيميل.`,
-    );
-    if (ok) removeAccount.mutate(m.id);
-  };
+  const busy = setStatus.isPending;
 
   const { q } = Route.useSearch();
   const navigate = Route.useNavigate();
@@ -146,17 +132,6 @@ function AdminPage() {
         {setStatus.isError ? (
           <div className="account-note error" style={{ marginTop: 12 }}>
             تعذر تغيير حالة الحساب، حاول مرة أخرى.
-          </div>
-        ) : null}
-
-        {removeAccount.isError ? (
-          <div className="account-note error" style={{ marginTop: 12 }}>
-            تعذر حذف الحساب، حاول مرة أخرى.
-          </div>
-        ) : null}
-        {removeAccount.isSuccess ? (
-          <div className="account-note ok" style={{ marginTop: 12 }}>
-            تم حذف الحساب. يمكن لصاحبته التسجيل من جديد بنفس الإيميل.
           </div>
         ) : null}
 
@@ -228,16 +203,6 @@ function AdminPage() {
                       رفض / إيقاف
                     </button>
                   ) : null}
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-rose"
-                    disabled={busy}
-                    onClick={() => confirmDelete(m)}
-                  >
-                    {removeAccount.isPending && removeAccount.variables === m.id
-                      ? "جارٍ الحذف…"
-                      : "🗑️ حذف الإيميل"}
-                  </button>
                   <button
                     type="button"
                     className="btn btn-sm"

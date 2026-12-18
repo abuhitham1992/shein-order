@@ -159,16 +159,3 @@ export const STATUS_LABEL: Record<AccountStatus, string> = {
   suspended: "موقوف",
 };
 
-/** Why an account may not be deleted, or null when the deletion is allowed. Only the admin deletes, and never an admin account. */
-export function deletionRefusal(input: {
-  callerIsAdmin: boolean;
-  callerId: string;
-  targetId: string;
-  targetIsAdmin: boolean;
-}): string | null {
-  if (!input.callerIsAdmin) return "only the admin can delete accounts";
-  if (input.callerId === input.targetId || input.targetIsAdmin) {
-    return "the admin account cannot be deleted";
-  }
-  return null;
-}
