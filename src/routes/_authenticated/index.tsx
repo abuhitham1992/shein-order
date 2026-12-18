@@ -37,15 +37,22 @@ declare global {
   }
 }
 
+let scriptLoading: Promise<void> | undefined;
 function loadScript(): Promise<void> {
   if (window.initSheinApp) return Promise.resolve();
-  return new Promise((resolve, reject) => {
+  if (scriptLoading) return scriptLoading;
+  scriptLoading = new Promise((resolve, reject) => {
     const script = document.createElement("script");
     script.src = "/shein-app.js";
     script.onload = () => resolve();
-    script.onerror = () => reject(new Error("تعذر تحميل البرنامج"));
+    script.onerror = () => {
+      scriptLoading = undefined;
+      script.remove();
+      reject(new Error("تعذر تحميل البرنامج"));
+    };
     document.body.appendChild(script);
   });
+  return scriptLoading;
 }
 
 function readLegacyState(): SheinState | null {

@@ -6,12 +6,12 @@ import { formatRemaining, readAccess } from "@/lib/account";
 /** Countdown of the free trial. The database decides when it ends; this only shows it and closes the app when it does. */
 export function TrialBanner({ msLeft }: { msLeft: number }) {
   const router = useRouter();
-  const [anchor, setAnchor] = useState(() => ({ msLeft, at: Date.now() }));
-  const [now, setNow] = useState(() => Date.now());
+  const [anchor, setAnchor] = useState(() => ({ msLeft, at: performance.now() }));
+  const [now, setNow] = useState(() => performance.now());
 
   useEffect(() => {
-    setAnchor({ msLeft, at: Date.now() });
-    setNow(Date.now());
+    setAnchor({ msLeft, at: performance.now() });
+    setNow(performance.now());
   }, [msLeft]);
 
   useEffect(() => {
@@ -25,13 +25,13 @@ export function TrialBanner({ msLeft }: { msLeft: number }) {
           void router.invalidate();
           return;
         }
-        setAnchor({ msLeft: access.trialMsLeft, at: Date.now() });
-        setNow(Date.now());
+        setAnchor({ msLeft: access.trialMsLeft, at: performance.now() });
+        setNow(performance.now());
       } catch (error) {
         console.error(error);
       }
     }
-    const tick = window.setInterval(() => setNow(Date.now()), 1000);
+    const tick = window.setInterval(() => setNow(performance.now()), 1000);
     const poll = window.setInterval(() => void check(), 60000);
     const onVisible = () => {
       if (!document.hidden) void check();

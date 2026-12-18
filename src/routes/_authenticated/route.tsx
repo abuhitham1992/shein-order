@@ -1,4 +1,6 @@
 import { Outlet, createFileRoute, redirect } from "@tanstack/react-router";
+import { useEffect } from "react";
+import { useRouter } from "@tanstack/react-router";
 
 import { PendingScreen } from "@/components/PendingScreen";
 import { fetchAccount } from "@/lib/account";
@@ -17,6 +19,18 @@ export const Route = createFileRoute("/_authenticated")({
 
 function AccountGate() {
   const { account } = Route.useRouteContext();
+  const router = useRouter();
+  useEffect(() => {
+    const check = () => { if (!document.hidden) void router.invalidate(); };
+    const timer = window.setInterval(check, 15000);
+    window.addEventListener("focus", check);
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", check);
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, [router]);
   if (account.access !== "approved" && account.access !== "trial") return <PendingScreen account={account} />;
   return <Outlet />;
 }
